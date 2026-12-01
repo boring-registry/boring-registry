@@ -1,7 +1,6 @@
 package core
 
 import (
-	"archive/zip"
 	"bytes"
 	"encoding/hex"
 	"fmt"
@@ -647,55 +646,30 @@ func TestNewSha256Sums(t *testing.T) {
 func TestSha256Checksum(t *testing.T) {
 	t.Parallel()
 
-	type file struct {
-		Name, Body string
-	}
-
 	testCases := []struct {
-		name        string
-		files       []file
-		expected    []byte
-		expectError bool
+		name     string
+		input    []byte
+		expected string
 	}{
 		{
-			name: "valid shaSumsArchive",
-			files: []file{
-				{
-					Name: "terraform-provider-dummy_v0.1.0",
-					Body: "ThisIsASampleProvider",
-				},
-			},
-			expected: []byte{0xb2, 0xdd, 0x50, 0xa4, 0x27, 0x2f, 0xcd, 0x59, 0x6d, 0x11, 0x29, 0x76, 0x17, 0xb7, 0x27, 0x54, 0xd6, 0xb8, 0xff, 0x98, 0x74, 0x78, 0x3a, 0x99, 0x5f, 0x63, 0x3f, 0xe1, 0x9, 0x41, 0x5, 0x7d},
+			name:     "empty input",
+			input:    []byte{},
+			expected: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		},
+		{
+			name:     "non-empty input",
+			input:    []byte("ThisIsASampleProvider"),
+			expected: "a8efef46cef6b38cff077018259f28347d3eebfac385df0e9422cb51940dbebb",
 		},
 	}
 
-	assert := assertion.New(t)
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			// Construct a zip file
-			buf := new(bytes.Buffer)
-			w := zip.NewWriter(buf)
-			for _, file := range tc.files {
-				f, err := w.Create(file.Name)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if _, err = f.Write([]byte(file.Body)); err != nil {
-					t.Fatal(err)
-				}
-			}
+			t.Parallel()
 
-			if err := w.Close(); err != nil {
-				t.Fatal(err)
-			}
-
-			result, err := Sha256Checksum(bytes.NewReader(buf.Bytes()))
-			if tc.expectError {
-				assert.Error(err)
-			} else {
-				assert.Equal(tc.expected, result)
-			}
+			result, err := Sha256Checksum(bytes.NewReader(tc.input))
+			assertion.NoError(t, err)
+			assertion.Equal(t, tc.expected, hex.EncodeToString(result))
 		})
 	}
 }
