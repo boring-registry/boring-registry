@@ -28,17 +28,19 @@ type ServerMetrics struct {
 	Http     *HttpMetrics
 }
 type MirrorMetrics struct {
-	ListProviderVersions         *prometheus.CounterVec
-	ListProviderInstallation     *prometheus.CounterVec
-	RetrieveProviderArchive      *prometheus.CounterVec
-	ListProviderVersionsCacheHit *prometheus.CounterVec
-	// Lookups that missed the cache and went to the upstream registry. Hits
-	// and misses together count every versions lookup, index.json and
-	// {version}.json requests alike, so hits / (hits + misses) is the cache
-	// hit ratio. ListProviderVersions counts index.json requests only.
+	ListProviderVersions     *prometheus.CounterVec
+	ListProviderInstallation *prometheus.CounterVec
+	RetrieveProviderArchive  *prometheus.CounterVec
+
+	// These counters refer to the in-memory cache of upstream registry responses, enabled with --network-mirror-pull-through-cache-enabled.
+	// It is separate from the storage backend (S3, GCS or Azure Blob Storage) in which the mirror keeps its copies of provider archives.
+	// So a cache miss does not mean that a provider is missing from storage, and a hit does not mean that it was served from storage.
+	ListProviderVersionsCacheHit  *prometheus.CounterVec
 	ListProviderVersionsCacheMiss *prometheus.CounterVec
 	GetProviderCacheHit           *prometheus.CounterVec
+	GetProviderCacheMiss          *prometheus.CounterVec
 	GetShaSumsCacheHit            *prometheus.CounterVec
+	GetShaSumsCacheMiss           *prometheus.CounterVec
 }
 type ModuleMetrics struct {
 	ListVersions *prometheus.CounterVec
@@ -99,7 +101,7 @@ func NewMetrics(buckets []float64) *ServerMetrics {
 					Namespace: boringNamespace,
 					Subsystem: mirrorsSubsystem,
 					Name:      "list_provider_versions_cache_miss_total",
-					Help:      "The total number of cache miss for provider versions lookups by mirror, sent to the upstream registry",
+					Help:      "The total number of cache misses for provider versions lookups by mirror, each triggering a request to the upstream registry",
 				},
 				[]string{HostnameLabel, NamespaceLabel, NameLabel},
 			),
@@ -117,7 +119,7 @@ func NewMetrics(buckets []float64) *ServerMetrics {
 					Namespace: boringNamespace,
 					Subsystem: mirrorsSubsystem,
 					Name:      "download_version_total",
-					Help:      "The total number of provider retreive requests by mirror",
+					Help:      "The total number of provider retrieve requests by mirror",
 				},
 				[]string{HostnameLabel, NamespaceLabel, NameLabel, VersionLabel, OsLabel, ArchLabel},
 			),
@@ -126,7 +128,16 @@ func NewMetrics(buckets []float64) *ServerMetrics {
 					Namespace: boringNamespace,
 					Subsystem: mirrorsSubsystem,
 					Name:      "download_version_cache_hit_total",
-					Help:      "The total number of cache hit for provider retreive requests by mirror",
+					Help:      "The total number of cache hit for provider retrieve requests by mirror",
+				},
+				[]string{HostnameLabel, NamespaceLabel, NameLabel, VersionLabel, OsLabel, ArchLabel},
+			),
+			GetProviderCacheMiss: promauto.NewCounterVec(
+				prometheus.CounterOpts{
+					Namespace: boringNamespace,
+					Subsystem: mirrorsSubsystem,
+					Name:      "download_version_cache_miss_total",
+					Help:      "The total number of cache misses for provider download lookups by mirror, each triggering a request to the upstream registry",
 				},
 				[]string{HostnameLabel, NamespaceLabel, NameLabel, VersionLabel, OsLabel, ArchLabel},
 			),
@@ -136,6 +147,15 @@ func NewMetrics(buckets []float64) *ServerMetrics {
 					Subsystem: mirrorsSubsystem,
 					Name:      "download_sha_sums_cache_hit_total",
 					Help:      "The total number of cache hit for provider version's SHA sums file",
+				},
+				[]string{HostnameLabel, NamespaceLabel, NameLabel, VersionLabel},
+			),
+			GetShaSumsCacheMiss: promauto.NewCounterVec(
+				prometheus.CounterOpts{
+					Namespace: boringNamespace,
+					Subsystem: mirrorsSubsystem,
+					Name:      "download_sha_sums_cache_miss_total",
+					Help:      "The total number of cache misses for provider version's SHA sums file lookups by mirror, each triggering a request to the upstream registry",
 				},
 				[]string{HostnameLabel, NamespaceLabel, NameLabel, VersionLabel},
 			),
