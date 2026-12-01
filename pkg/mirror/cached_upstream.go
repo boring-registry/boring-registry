@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/boring-registry/boring-registry/pkg/core"
+
 	o11y "github.com/boring-registry/boring-registry/pkg/observability"
 	"github.com/maypok86/otter/v2"
 	"github.com/prometheus/client_golang/prometheus"
@@ -127,6 +128,14 @@ func (c *cachedUpstreamProvider) getProvider(ctx context.Context, provider *core
 	}
 
 	// Cache miss - call upstream
+	c.metrics.GetProviderCacheMiss.With(prometheus.Labels{
+		o11y.HostnameLabel:  provider.Hostname,
+		o11y.NamespaceLabel: provider.Namespace,
+		o11y.NameLabel:      provider.Name,
+		o11y.VersionLabel:   provider.Version,
+		o11y.OsLabel:        provider.OS,
+		o11y.ArchLabel:      provider.Arch,
+	}).Inc()
 	prov, err := c.upstream.getProvider(ctx, provider)
 	if err != nil {
 		return nil, err
@@ -167,6 +176,12 @@ func (c *cachedUpstreamProvider) shaSums(ctx context.Context, provider *core.Pro
 	}
 
 	// Cache miss - call upstream
+	c.metrics.GetShaSumsCacheMiss.With(prometheus.Labels{
+		o11y.HostnameLabel:  provider.Hostname,
+		o11y.NamespaceLabel: provider.Namespace,
+		o11y.NameLabel:      provider.Name,
+		o11y.VersionLabel:   provider.Version,
+	}).Inc()
 	sums, err := c.upstream.shaSums(ctx, provider)
 	if err != nil {
 		return nil, err
