@@ -13,6 +13,7 @@ type Storage interface {
 	ListMirroredProviders(ctx context.Context, provider *core.Provider) ([]*core.Provider, error)
 
 	// GetMirroredProvider returns the mirrored provider or a core.ProviderError in case it cannot be located
+	// Signing keys are not loaded from storage, as the provider network mirror protocol doesn't serve them.
 	GetMirroredProvider(ctx context.Context, provider *core.Provider) (*core.Provider, error)
 
 	// UploadMirroredFile uploads a file that belongs to a provider release

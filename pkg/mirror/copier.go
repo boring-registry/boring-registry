@@ -105,6 +105,7 @@ func (c *copier) copy(provider *core.Provider) {
 }
 
 // check if the signing keys exist, if not add it
+// The mirrored signing keys are not read when serving mirrored providers, so a missing file is harmless.
 func (c *copier) signingKeys(ctx context.Context, provider *core.Provider) error {
 	needsUpdate := true
 	storedKeys, err := c.storage.MirroredSigningKeys(ctx, provider.Hostname, provider.Namespace)

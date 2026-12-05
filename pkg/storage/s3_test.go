@@ -108,6 +108,14 @@ func headNonExistingObject(ctx context.Context, params *s3.HeadObjectInput, optF
 	}
 }
 
+// headObjectWithoutSigningKeys simulates a bucket in which only the signing keys are missing, e.g. after a lifecycle rule expired them.
+func headObjectWithoutSigningKeys(ctx context.Context, params *s3.HeadObjectInput, optFns ...func(*s3.Options)) (*s3.HeadObjectOutput, error) {
+	if strings.HasSuffix(*params.Key, SigningKeyFileName) {
+		return headNonExistingObject(ctx, params, optFns...)
+	}
+	return headExistingObject(ctx, params, optFns...)
+}
+
 func TestS3Storage_UploadProviderReleaseFiles(t *testing.T) {
 	t.Parallel()
 
@@ -280,11 +288,12 @@ func TestS3Storage_getProvider(t *testing.T) {
 		provider *core.Provider
 	}
 	tests := []struct {
-		name    string
-		fields  fields
-		args    args
-		want    *core.Provider
-		wantErr bool
+		name                  string
+		fields                fields
+		args                  args
+		want                  *core.Provider
+		wantErr               bool
+		wantObjectNotFoundErr bool
 	}{
 		{
 			name: "provider does not exist",
@@ -359,7 +368,6 @@ func TestS3Storage_getProvider(t *testing.T) {
 				downloader: &mockS3Downloader{
 					data: map[string][]byte{
 						"mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS": []byte("10488a12525ed674359585f83e3ee5e74818b5c98e033798351678b21b2f7d89  terraform-provider-dummy_1.0.0_linux_amd64.zip"),
-						"mirror/providers/terraform.example.com/example/signing-keys.json":                               []byte(`{"gpg_public_keys":[{"key_id":"47422B4AA9FA381B","ascii_armor":"test"}]}`),
 					},
 				},
 			},
@@ -386,15 +394,69 @@ func TestS3Storage_getProvider(t *testing.T) {
 				Shasum:              "10488a12525ed674359585f83e3ee5e74818b5c98e033798351678b21b2f7d89",
 				SHASumsURL:          "mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS?presigned=true",
 				SHASumsSignatureURL: "mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS.sig?presigned=true",
-				SigningKeys: core.SigningKeys{
-					GPGPublicKeys: []core.GPGPublicKey{
-						{
-							KeyID:      "47422B4AA9FA381B",
-							ASCIIArmor: "test",
-						},
+			},
+		},
+		{
+			name: "mirrored provider exists without signing keys",
+			fields: fields{
+				client: &mockS3Client{
+					headObject: headObjectWithoutSigningKeys,
+				},
+				downloader: &mockS3Downloader{
+					data: map[string][]byte{
+						"mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS": []byte("10488a12525ed674359585f83e3ee5e74818b5c98e033798351678b21b2f7d89  terraform-provider-dummy_1.0.0_linux_amd64.zip"),
 					},
 				},
 			},
+			args: args{
+				pt: mirrorProviderType,
+				provider: &core.Provider{
+					Hostname:  "terraform.example.com",
+					Namespace: "example",
+					Name:      "dummy",
+					Version:   "1.0.0",
+					OS:        "linux",
+					Arch:      "amd64",
+				},
+			},
+			want: &core.Provider{
+				Hostname:            "terraform.example.com",
+				Namespace:           "example",
+				Name:                "dummy",
+				Version:             "1.0.0",
+				OS:                  "linux",
+				Arch:                "amd64",
+				Filename:            "terraform-provider-dummy_1.0.0_linux_amd64.zip",
+				DownloadURL:         "mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_linux_amd64.zip?presigned=true",
+				Shasum:              "10488a12525ed674359585f83e3ee5e74818b5c98e033798351678b21b2f7d89",
+				SHASumsURL:          "mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS?presigned=true",
+				SHASumsSignatureURL: "mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS.sig?presigned=true",
+			},
+		},
+		{
+			name: "internal provider exists without signing keys",
+			fields: fields{
+				client: &mockS3Client{
+					headObject: headObjectWithoutSigningKeys,
+				},
+				downloader: &mockS3Downloader{
+					data: map[string][]byte{
+						"providers/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS": []byte("10488a12525ed674359585f83e3ee5e74818b5c98e033798351678b21b2f7d89  terraform-provider-dummy_1.0.0_linux_amd64.zip"),
+					},
+				},
+			},
+			args: args{
+				pt: internalProviderType,
+				provider: &core.Provider{
+					Namespace: "example",
+					Name:      "dummy",
+					Version:   "1.0.0",
+					OS:        "linux",
+					Arch:      "amd64",
+				},
+			},
+			wantErr:               true,
+			wantObjectNotFoundErr: true,
 		},
 	}
 	for _, tt := range tests {
@@ -408,6 +470,10 @@ func TestS3Storage_getProvider(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Errorf("S3Storage.getProvider() error = %v, wantErr %v", err, tt.wantErr)
 				return
+			}
+			if tt.wantObjectNotFoundErr {
+				var objectNotFoundErr *core.ObjectNotFoundError
+				assertion.ErrorAs(t, err, &objectNotFoundErr)
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("S3Storage.getProvider() = %v, want %v", got, tt.want)

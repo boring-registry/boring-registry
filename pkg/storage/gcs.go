@@ -156,19 +156,18 @@ func (s *GCSStorage) getProvider(ctx context.Context, pt providerType, provider 
 		return nil, err
 	}
 
-	var signingKeys *core.SigningKeys
-	switch pt {
-	case internalProviderType:
-		signingKeys, err = s.SigningKeys(ctx, provider.Namespace)
-	case mirrorProviderType:
-		signingKeys, err = s.MirroredSigningKeys(ctx, provider.Hostname, provider.Namespace)
-	}
-	if err != nil {
-		return nil, err
+	// Signing keys are only needed for internal providers, as the provider registry protocol serves them.
+	// Mirrored providers are served via the provider network mirror protocol, which has no signing keys.
+	// Not reading them avoids failing on a missing signing-keys.json in the mirror, e.g. after expiry through a lifecycle rule.
+	if pt == internalProviderType {
+		signingKeys, err := s.SigningKeys(ctx, provider.Namespace)
+		if err != nil {
+			return nil, err
+		}
+		provider.SigningKeys = *signingKeys
 	}
 
 	provider.Filename = path.Base(archivePath)
-	provider.SigningKeys = *signingKeys
 	return provider, nil
 }
 
