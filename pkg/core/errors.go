@@ -39,6 +39,7 @@ type ProviderError struct {
 	Reason     string
 	Provider   *Provider
 	StatusCode int
+	Err        error // optional cause, appended to the message for additional details
 }
 
 func (p ProviderError) Error() string {
@@ -64,7 +65,15 @@ func (p ProviderError) Error() string {
 	}
 	message := sb.String()
 	message = strings.TrimSuffix(message, ", ")
+	if p.Err != nil {
+		message = fmt.Sprintf("%s: %v", message, p.Err)
+	}
 	return message
+}
+
+// Unwrap returns the cause, so that callers can still check for it with errors.Is and errors.As.
+func (p ProviderError) Unwrap() error {
+	return p.Err
 }
 
 // NoMatchingProviderFound returns a *ProviderError with a 404 status code.
@@ -75,6 +84,18 @@ func NoMatchingProviderFound(provider *Provider) error {
 		Reason:     "failed to find matching providers",
 		Provider:   provider,
 		StatusCode: http.StatusNotFound,
+	}
+}
+
+// IncompleteProvider returns a *ProviderError with a 500 status code for a provider whose archive exists, but one of its files doesn't.
+// The pull-through mirror handles it like a missing provider and falls back to upstream, which copies the provider again.
+// The status code is 500 instead of 404, as the provider exists and only the storage is inconsistent.
+func IncompleteProvider(provider *Provider, err error) error {
+	return &ProviderError{
+		Reason:     "provider is incomplete in storage",
+		Provider:   provider,
+		StatusCode: http.StatusInternalServerError,
+		Err:        err,
 	}
 }
 

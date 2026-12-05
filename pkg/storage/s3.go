@@ -195,6 +195,12 @@ func (s *S3Storage) getProvider(ctx context.Context, pt providerType, provider *
 
 	shasumBytes, err := s.download(ctx, shasumPath)
 	if err != nil {
+		// The archive exists, but its SHA256SUMS doesn't, so report the provider as incomplete instead of returning a plain storage error.
+		// For mirrored providers, the ProviderError makes the pull-through mirror fall back to upstream and copy the provider again.
+		var objectNotFoundErr *core.ObjectNotFoundError
+		if errors.As(err, &objectNotFoundErr) {
+			return nil, core.IncompleteProvider(provider, err)
+		}
 		return nil, err
 	}
 
@@ -393,14 +399,20 @@ func (s *S3Storage) objectExists(ctx context.Context, key string) (bool, error) 
 	}
 
 	if _, err := s.client.HeadObject(ctx, input); err != nil {
-		var responseError *awshttp.ResponseError
-		if errors.As(err, &responseError) && responseError.HTTPStatusCode() == http.StatusNotFound {
+		if isS3NotFound(err) {
 			return false, nil
 		}
 		return false, err
 	}
 
 	return true, nil
+}
+
+// isS3NotFound reports whether err is caused by a missing object.
+// Without s3:ListBucket permission, S3 responds with 403 instead of 404 for missing objects, so they aren't detected.
+func isS3NotFound(err error) bool {
+	var responseError *awshttp.ResponseError
+	return errors.As(err, &responseError) && responseError.HTTPStatusCode() == http.StatusNotFound
 }
 
 func (s *S3Storage) upload(ctx context.Context, key string, reader io.Reader, overwrite bool) error {
@@ -436,6 +448,9 @@ func (s *S3Storage) download(ctx context.Context, key string) ([]byte, error) {
 	}
 
 	if _, err := s.downloader.Download(ctx, buf, input); err != nil {
+		if isS3NotFound(err) {
+			return nil, core.NewObjectNotFoundError(key)
+		}
 		return nil, fmt.Errorf("failed to download %s: %w", key, err)
 	}
 

@@ -148,6 +148,12 @@ func (s *GCSStorage) getProvider(ctx context.Context, pt providerType, provider 
 
 	shasumBytes, err := s.download(ctx, shasumPath)
 	if err != nil {
+		// The archive exists, but its SHA256SUMS doesn't, so report the provider as incomplete instead of returning a plain storage error.
+		// For mirrored providers, the ProviderError makes the pull-through mirror fall back to upstream and copy the provider again.
+		var objectNotFoundErr *core.ObjectNotFoundError
+		if errors.As(err, &objectNotFoundErr) {
+			return nil, core.IncompleteProvider(provider, err)
+		}
 		return nil, err
 	}
 
@@ -355,6 +361,9 @@ func (s *GCSStorage) upload(ctx context.Context, key string, reader io.Reader, o
 func (s *GCSStorage) download(ctx context.Context, key string) ([]byte, error) {
 	r, err := s.sc.Bucket(s.bucket).Object(key).NewReader(ctx)
 	if err != nil {
+		if isGCSNotFound(err) {
+			return nil, core.NewObjectNotFoundError(key)
+		}
 		return nil, err
 	}
 	defer func(r *storage.Reader) {
@@ -425,12 +434,17 @@ func (s *GCSStorage) presignedURL(ctx context.Context, object string) (string, e
 func (s *GCSStorage) objectExists(ctx context.Context, key string) (bool, error) {
 	o := s.sc.Bucket(s.bucket).Object(key)
 	_, err := o.Attrs(ctx)
-	if errors.Is(err, storage.ErrObjectNotExist) {
+	if isGCSNotFound(err) {
 		return false, nil
 	} else if err != nil {
 		return false, err
 	}
 	return true, nil
+}
+
+// isGCSNotFound reports whether err is caused by a missing object.
+func isGCSNotFound(err error) bool {
+	return errors.Is(err, storage.ErrObjectNotExist)
 }
 
 func (s *GCSStorage) GetDownloadUrl(ctx context.Context, url string) (string, error) {

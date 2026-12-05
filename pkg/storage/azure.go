@@ -183,6 +183,12 @@ func (s *AzureStorage) getProvider(ctx context.Context, pt providerType, provide
 
 	shasumBytes, err := s.download(ctx, shasumPath)
 	if err != nil {
+		// The archive exists, but its SHA256SUMS doesn't, so report the provider as incomplete instead of returning a plain storage error.
+		// For mirrored providers, the ProviderError makes the pull-through mirror fall back to upstream and copy the provider again.
+		var objectNotFoundErr *core.ObjectNotFoundError
+		if errors.As(err, &objectNotFoundErr) {
+			return nil, core.IncompleteProvider(provider, err)
+		}
 		return nil, err
 	}
 
@@ -467,13 +473,18 @@ func (s *AzureStorage) objectExists(ctx context.Context, key string) (bool, erro
 	o := s.client.ServiceClient().NewContainerClient(s.container).NewBlobClient(key)
 	_, err := o.GetProperties(ctx, nil)
 
-	if bloberror.HasCode(err, bloberror.BlobNotFound) {
+	if isAzureNotFound(err) {
 		return false, nil
 	} else if err != nil {
 		return false, err
 	}
 
 	return true, nil
+}
+
+// isAzureNotFound reports whether err is caused by a missing blob.
+func isAzureNotFound(err error) bool {
+	return bloberror.HasCode(err, bloberror.BlobNotFound)
 }
 
 func (s *AzureStorage) upload(ctx context.Context, key string, reader io.Reader, overwrite bool) error {
@@ -496,6 +507,9 @@ func (s *AzureStorage) upload(ctx context.Context, key string, reader io.Reader,
 func (s *AzureStorage) download(ctx context.Context, key string) ([]byte, error) {
 	r, err := s.client.DownloadStream(ctx, s.container, key, nil)
 	if err != nil {
+		if isAzureNotFound(err) {
+			return nil, core.NewObjectNotFoundError(key)
+		}
 		return nil, fmt.Errorf("failed to download %s: %w", key, err)
 	}
 

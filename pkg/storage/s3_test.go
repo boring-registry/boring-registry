@@ -67,7 +67,7 @@ func (m *mockS3Downloader) Download(ctx context.Context, w io.WriterAt, input *s
 
 	data, exists := m.data[*input.Key]
 	if !exists {
-		panic(fmt.Sprintf("key %s does not exist in mocked payload map", *input.Key))
+		return 0, notFoundResponseError()
 	}
 
 	var off int64 = 0
@@ -97,7 +97,12 @@ func headExistingObject(ctx context.Context, params *s3.HeadObjectInput, optFns 
 }
 
 func headNonExistingObject(ctx context.Context, params *s3.HeadObjectInput, optFns ...func(*s3.Options)) (*s3.HeadObjectOutput, error) {
-	return nil, &awshttp.ResponseError{
+	return nil, notFoundResponseError()
+}
+
+// notFoundResponseError returns the error of the AWS SDK for a missing object.
+func notFoundResponseError() error {
+	return &awshttp.ResponseError{
 		ResponseError: &smithyhttp.ResponseError{
 			Response: &smithyhttp.Response{
 				Response: &http.Response{
@@ -288,12 +293,15 @@ func TestS3Storage_getProvider(t *testing.T) {
 		provider *core.Provider
 	}
 	tests := []struct {
-		name                  string
-		fields                fields
-		args                  args
-		want                  *core.Provider
-		wantErr               bool
-		wantObjectNotFoundErr bool
+		name    string
+		fields  fields
+		args    args
+		want    *core.Provider
+		wantErr bool
+		// wantProviderErrStatus is the status code of the expected *core.ProviderError, or 0 if the error must not be one.
+		wantProviderErrStatus int
+		// wantMissingKey is the storage key of the expected *core.ObjectNotFoundError, to tell apart which file was missing.
+		wantMissingKey string
 	}{
 		{
 			name: "provider does not exist",
@@ -313,7 +321,8 @@ func TestS3Storage_getProvider(t *testing.T) {
 					Arch:      "amd64",
 				},
 			},
-			wantErr: true,
+			wantErr:               true,
+			wantProviderErrStatus: http.StatusNotFound,
 		},
 		{
 			name: "internal provider exists",
@@ -455,8 +464,54 @@ func TestS3Storage_getProvider(t *testing.T) {
 					Arch:      "amd64",
 				},
 			},
+			wantErr:        true,
+			wantMissingKey: "providers/example/signing-keys.json",
+		},
+		{
+			// The pull-through mirror falls back to upstream on a ProviderError, which copies the provider again
+			name: "mirrored provider exists without SHA256SUMS",
+			fields: fields{
+				client: &mockS3Client{
+					headObject: headExistingObject,
+				},
+				downloader: &mockS3Downloader{},
+			},
+			args: args{
+				pt: mirrorProviderType,
+				provider: &core.Provider{
+					Hostname:  "terraform.example.com",
+					Namespace: "example",
+					Name:      "dummy",
+					Version:   "1.0.0",
+					OS:        "linux",
+					Arch:      "amd64",
+				},
+			},
 			wantErr:               true,
-			wantObjectNotFoundErr: true,
+			wantProviderErrStatus: http.StatusInternalServerError,
+			wantMissingKey:        "mirror/providers/terraform.example.com/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS",
+		},
+		{
+			name: "internal provider exists without SHA256SUMS",
+			fields: fields{
+				client: &mockS3Client{
+					headObject: headExistingObject,
+				},
+				downloader: &mockS3Downloader{},
+			},
+			args: args{
+				pt: internalProviderType,
+				provider: &core.Provider{
+					Namespace: "example",
+					Name:      "dummy",
+					Version:   "1.0.0",
+					OS:        "linux",
+					Arch:      "amd64",
+				},
+			},
+			wantErr:               true,
+			wantProviderErrStatus: http.StatusInternalServerError,
+			wantMissingKey:        "providers/example/dummy/terraform-provider-dummy_1.0.0_SHA256SUMS",
 		},
 	}
 	for _, tt := range tests {
@@ -471,9 +526,21 @@ func TestS3Storage_getProvider(t *testing.T) {
 				t.Errorf("S3Storage.getProvider() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if tt.wantObjectNotFoundErr {
+			if tt.wantErr {
+				var providerErr *core.ProviderError
+				if tt.wantProviderErrStatus != 0 {
+					if assertion.ErrorAs(t, err, &providerErr) {
+						assertion.Equal(t, tt.wantProviderErrStatus, providerErr.StatusCode)
+					}
+				} else {
+					assertion.NotErrorAs(t, err, &providerErr)
+				}
+			}
+			if tt.wantMissingKey != "" {
 				var objectNotFoundErr *core.ObjectNotFoundError
-				assertion.ErrorAs(t, err, &objectNotFoundErr)
+				if assertion.ErrorAs(t, err, &objectNotFoundErr) {
+					assertion.Equal(t, core.NewObjectNotFoundError(tt.wantMissingKey), objectNotFoundErr)
+				}
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("S3Storage.getProvider() = %v, want %v", got, tt.want)
