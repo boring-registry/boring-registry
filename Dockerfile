@@ -1,7 +1,7 @@
-# ARG before first stage to share the value across multiple stages
 ARG BASEDIR=/go/src/github.com/boring-registry/boring-registry
 
-# The build stage always runs on the native platform of the builder and cross-compiles for the target platform.
+# The build stage always runs on the native platform of the builder.
+# Since the final base image is distroless and we're just dropping in a binary, we can cross-compiles for the target platform.
 # This avoids running the Go toolchain under QEMU emulation, which is significantly slower.
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 
