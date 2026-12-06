@@ -321,7 +321,12 @@ func (s *AzureStorage) signingKeys(ctx context.Context, pt providerType, hostnam
 		return nil, fmt.Errorf("failed to download signing_keys.json for namespace %s: %w", namespace, err)
 	}
 
-	return unmarshalSigningKeys(signingKeysRaw)
+	signingKeys, err := unmarshalSigningKeys(signingKeysRaw, pt == mirrorProviderType)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse %s: %w", key, err)
+	}
+
+	return signingKeys, nil
 }
 
 // SigningKeys downloads the JSON placed in the namespace in Azure Blob Storage and unmarshals it into a core.SigningKeys

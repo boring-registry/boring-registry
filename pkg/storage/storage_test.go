@@ -11,9 +11,15 @@ import (
 func TestUnmarshalSigningKeys(t *testing.T) {
 	t.Parallel()
 
+	key := core.GPGPublicKey{
+		KeyID:      "51852D87348FFC4C",
+		ASCIIArmor: "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+	}
+
 	testCases := []struct {
 		name        string
 		body        string
+		allowEmpty  bool
 		expected    []core.GPGPublicKey
 		expectError bool
 	}{
@@ -23,54 +29,78 @@ func TestUnmarshalSigningKeys(t *testing.T) {
 			expectError: true,
 		},
 		{
-			name:     "empty gpg_public_keys",
-			body:     `{"gpg_public_keys":[]}`,
-			expected: []core.GPGPublicKey{},
+			name:        "invalid json with allowEmpty",
+			body:        `not json`,
+			allowEmpty:  true,
+			expectError: true,
 		},
 		{
-			name:     "empty object",
-			body:     `{}`,
-			expected: []core.GPGPublicKey{},
+			name:        "empty gpg_public_keys",
+			body:        `{"gpg_public_keys":[]}`,
+			expectError: true,
 		},
 		{
-			name: "core.SigningKeys format",
-			body: `{"gpg_public_keys":[{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}]}`,
-			expected: []core.GPGPublicKey{
-				{
-					KeyID:      "51852D87348FFC4C",
-					ASCIIArmor: "-----BEGIN PGP PUBLIC KEY BLOCK-----",
-				},
-			},
+			name:       "empty gpg_public_keys with allowEmpty",
+			body:       `{"gpg_public_keys":[]}`,
+			allowEmpty: true,
+			expected:   []core.GPGPublicKey{},
 		},
 		{
-			name: "legacy core.GPGPublicKey format",
-			body: `{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
-			expected: []core.GPGPublicKey{
-				{
-					KeyID:      "51852D87348FFC4C",
-					ASCIIArmor: "-----BEGIN PGP PUBLIC KEY BLOCK-----",
-				},
-			},
+			name:        "core.SigningKeys format with an incomplete key",
+			body:        `{"gpg_public_keys":[{"key_id":""}]}`,
+			expectError: true,
 		},
 		{
-			// The signing keys are needed to mirror a provider, so an incomplete
-			// legacy document has to unmarshal into an empty set instead of failing
-			name:     "legacy core.GPGPublicKey format without ascii_armor",
-			body:     `{"key_id":"51852D87348FFC4C"}`,
-			expected: []core.GPGPublicKey{},
+			name:        "empty object",
+			body:        `{}`,
+			expectError: true,
 		},
 		{
-			name:     "legacy core.GPGPublicKey format without key_id",
-			body:     `{"ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
-			expected: []core.GPGPublicKey{},
+			// The mirror copier stores {} for upstream providers without signing keys and has to read it back
+			name:       "empty object with allowEmpty",
+			body:       `{}`,
+			allowEmpty: true,
+			expected:   []core.GPGPublicKey{},
+		},
+		{
+			name:     "core.SigningKeys format",
+			body:     `{"gpg_public_keys":[{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}]}`,
+			expected: []core.GPGPublicKey{key},
+		},
+		{
+			name:     "legacy core.GPGPublicKey format",
+			body:     `{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
+			expected: []core.GPGPublicKey{key},
+		},
+		{
+			name:       "legacy core.GPGPublicKey format with allowEmpty",
+			body:       `{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
+			allowEmpty: true,
+			expected:   []core.GPGPublicKey{key},
+		},
+		{
+			name:        "legacy core.GPGPublicKey format without ascii_armor",
+			body:        `{"key_id":"51852D87348FFC4C"}`,
+			expectError: true,
+		},
+		{
+			name:        "legacy core.GPGPublicKey format without key_id",
+			body:        `{"ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
+			expectError: true,
+		},
+		{
+			name:       "legacy core.GPGPublicKey format without key_id with allowEmpty",
+			body:       `{"ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
+			allowEmpty: true,
+			expected:   []core.GPGPublicKey{},
 		},
 	}
 
-	assert := assertion.New(t)
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
-			signingKeys, err := unmarshalSigningKeys([]byte(tc.body))
+			assert := assertion.New(t)
+
+			signingKeys, err := unmarshalSigningKeys([]byte(tc.body), tc.allowEmpty)
 			if tc.expectError {
 				assert.Error(err)
 				return
