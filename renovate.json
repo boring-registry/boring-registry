@@ -62,7 +62,12 @@
       "semanticCommitType": "chore",
       "semanticCommitScope": "helm",
       "commitMessageTopic": "appVersion",
-      "minimumReleaseAge": "1 hour",
+      // Wait for the container image to be pushed by the container workflow, the longest build so far took ~23 minutes (v0.21.0)
+      "minimumReleaseAge": "30 minutes",
+      // Always create the appVersion PR, regardless of the global rate limits (0 means no limit)
+      "prConcurrentLimit": 0,
+      "branchConcurrentLimit": 0,
+      "prHourlyLimit": 0,
       "bumpVersions": [
         {
           "name": "chart version",
