@@ -32,9 +32,48 @@
         "entry: (?<depName>quay\\.io/helmpack/chart-testing):(?<currentValue>v[^\\s]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^helm/boring-registry/Chart\\.yaml$/"
+      ],
+      "matchStrings": [
+        "appVersion:\\s*\"?(?<currentValue>v[^\"\\s]+)\"?"
+      ],
+      "depNameTemplate": "boring-registry/boring-registry",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
+    {
+      "description": "Update appVersion of the helm chart to the latest boring-registry release and bump the chart version accordingly",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchFileNames": [
+        "helm/boring-registry/Chart.yaml"
+      ],
+      "matchPackageNames": [
+        "boring-registry/boring-registry"
+      ],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "helm",
+      "commitMessageTopic": "appVersion",
+      "minimumReleaseAge": "1 hour",
+      "bumpVersions": [
+        {
+          "name": "chart version",
+          "filePatterns": [
+            "{{packageFileDir}}/Chart.yaml"
+          ],
+          "matchStrings": [
+            "(?:^|\\n)version:\\s*(?<version>\\S+)"
+          ],
+          "bumpType": "{{#if isPatch}}patch{{else}}minor{{/if}}"
+        }
+      ]
+    },
     {
       "matchManagers": [
         "github-actions"
