@@ -22,6 +22,16 @@
       ],
       "depNameTemplate": "mcr.microsoft.com/azure-storage/azurite",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.pre-commit-config\\.yaml$/"
+      ],
+      "matchStrings": [
+        "entry: (?<depName>quay\\.io/helmpack/chart-testing):(?<currentValue>v[^\\s]+)"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
