@@ -15,6 +15,7 @@ jobs:
         with:
           fetch-depth: 0 # ct lint compares the charts against origin/main and we therefore need the full history
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        id: setup-go
         with:
           go-version-file: go.mod
           cache: false # we're using the actions/cache/* save and restore actions
@@ -30,7 +31,15 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.14"
-      - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
+      - run: python -m pip install pre-commit
+      # Replaces pre-commit/action, because its cache key doesn't include the Go version.
+      # Hooks like golangci-lint are compiled with Go and fail if they were built with an older Go version than the one in go.mod.
+      - name: Cache pre-commit environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-3|${{ env.pythonLocation }}|go-${{ steps.setup-go.outputs.go-version }}|${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: pre-commit run --show-diff-on-failure --color=always --all-files
       - name: Save Go caches
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
