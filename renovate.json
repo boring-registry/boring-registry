@@ -115,7 +115,9 @@
       "groupName": "aws-sdk-go-v2",
       "matchPackageNames": [
         "github.com/aws/aws-sdk-go-v2{/,}**"
-      ]
+      ],
+      // The GitHub GraphQL tag query for the aws-sdk-go-v2 monorepo times out with 502 Bad Gateway, which fails the changelog lookup
+      "fetchChangeLogs": "off"
     },
     {
       "schedule": [
