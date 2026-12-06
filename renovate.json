@@ -4,6 +4,8 @@
     "config:recommended"
   ],
   "prConcurrentLimit": 5,
+  "minimumReleaseAge": "14 days",
+  "internalChecksFilter": "strict",
   "pre-commit": {
     "enabled": true
   },
@@ -82,7 +84,17 @@
         "minor",
         "patch"
       ],
-      "minimumReleaseAge": "30 days",
+      "automerge": true
+    },
+    {
+      "description": "Automerge minor and patch updates of pre-commit hooks, including the chart-testing image matched by the custom regex manager",
+      "matchFileNames": [
+        ".pre-commit-config.yaml"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "automerge": true
     },
     {
