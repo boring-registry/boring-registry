@@ -68,6 +68,9 @@
       "prConcurrentLimit": 0,
       "branchConcurrentLimit": 0,
       "prHourlyLimit": 0,
+      "automerge": true,
+      // Process this branch before all others (default 0), so it gets created, rebased and automerged first
+      "prPriority": 10,
       "bumpVersions": [
         {
           "name": "chart version",
