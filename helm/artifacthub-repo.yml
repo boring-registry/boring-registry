@@ -1,0 +1,3 @@
+# Artifact Hub repository metadata, see https://artifacthub.io/docs/topics/repositories/helm-charts/#oci-support
+# The helm workflow pushes this file to the artifacthub.io tag of the chart repository in ghcr.io.
+repositoryID: "159826d6-97bd-4df6-8798-ac7742677952"
