@@ -1,5 +1,7 @@
 # boring-registry
 
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/boring-registry)](https://artifacthub.io/packages/search?repo=boring-registry)
+
 Boring-registry is a simple open source module and provider registry compatible with Terraform and [OpenTofu](https://github.com/opentofu/opentofu).
 
 ## Overview
