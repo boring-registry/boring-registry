@@ -14,3 +14,12 @@ repos:
     hooks:
       - id: golangci-lint
         args: [--build-tags=integration]
+  # unfortunately chart-testing doesn't publish official pre-commit hooks
+  - repo: local
+    hooks:
+      - id: chart-testing
+        name: ct lint
+        language: docker_image
+        entry: quay.io/helmpack/chart-testing:v3.15.0 ct lint --config ct.yaml
+        files: ^(helm/|ct\.yaml$)
+        pass_filenames: false

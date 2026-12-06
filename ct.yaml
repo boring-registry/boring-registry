@@ -1,0 +1,6 @@
+# Configuration for chart-testing (ct), see https://github.com/helm/chart-testing/blob/main/doc/ct_lint.md
+chart-dirs:
+  - helm
+target-branch: main
+validate-maintainers: false
+check-version-increment: true
