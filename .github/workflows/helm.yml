@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: helm
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "helm/**"
+      - ".github/workflows/helm.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# Never run two publishes at the same time, so both can't see a version as unpublished and push it
+concurrency:
+  group: helm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish chart
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      CHART_DIR: helm/boring-registry
+      CHART_REPOSITORY: boring-registry/charts/boring-registry
+      IMAGE_REPOSITORY: boring-registry/boring-registry
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+
+      - name: Read chart metadata
+        run: |
+          echo "VERSION=$(yq -r '.version' "$CHART_DIR/Chart.yaml")" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(yq -r '.appVersion' "$CHART_DIR/Chart.yaml")" >> "$GITHUB_ENV"
+
+      # The chart must not reference an image that doesn't exist (yet).
+      - name: Check image exists
+        run: docker manifest inspect "ghcr.io/$IMAGE_REPOSITORY:$APP_VERSION" > /dev/null
+
+      # Published chart versions are never overwritten.
+      # helm exits with 1 both for a missing version and for registry errors, so only "not found" leads to a publish.
+      - name: Check chart version is unpublished
+        id: check
+        run: |
+          if out=$(helm show chart "oci://ghcr.io/$CHART_REPOSITORY" --version "$VERSION" 2>&1); then
+            echo "::notice::chart version $VERSION is already published, skipping"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$out" == *": not found" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Publish chart
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm package "$CHART_DIR" --destination "$RUNNER_TEMP"
+          helm push "$RUNNER_TEMP/boring-registry-$VERSION.tgz" "oci://ghcr.io/${CHART_REPOSITORY%/*}"
