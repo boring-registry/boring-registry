@@ -338,7 +338,12 @@ func (s *S3Storage) signingKeys(ctx context.Context, pt providerType, hostname, 
 		return nil, fmt.Errorf("failed to download signing_keys.json for namespace %s: %w", namespace, err)
 	}
 
-	return unmarshalSigningKeys(signingKeysRaw)
+	signingKeys, err := unmarshalSigningKeys(signingKeysRaw, pt == mirrorProviderType)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse %s: %w", key, err)
+	}
+
+	return signingKeys, nil
 }
 
 // SigningKeys downloads the JSON placed in the namespace in S3 and unmarshals it into a core.SigningKeys

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/boring-registry/boring-registry/pkg/core"
 	"github.com/boring-registry/boring-registry/pkg/mirror"
@@ -23,7 +24,8 @@ type Storage interface {
 
 // unmarshalSigningKeys tries to unmarshal the byte-array into core.SigningKeys, and if that fails into core.GPGPublicKey.
 // A full core.SigningKeys is always returned for backward-compatibility reasons.
-func unmarshalSigningKeys(b []byte) (*core.SigningKeys, error) {
+// If allowEmpty is true, an incomplete or missing signing key results in an empty core.SigningKeys instead of an error.
+func unmarshalSigningKeys(b []byte, allowEmpty bool) (*core.SigningKeys, error) {
 	// Try to unmarshal into SigningKeys. Will not error even if no attribute of the source will match in the destination
 	var signingKeys core.SigningKeys
 	if err := json.Unmarshal(b, &signingKeys); err != nil {
@@ -34,13 +36,27 @@ func unmarshalSigningKeys(b []byte) (*core.SigningKeys, error) {
 	// Therefore, we try to unmarshal into core.GPGPublicKey format for legacy reasons.
 	if signingKeys.GPGPublicKeys == nil {
 		var gpgPublicKey core.GPGPublicKey
-		signingKeys.GPGPublicKeys = []core.GPGPublicKey{}
-		if gpgPublicKeyErr := json.Unmarshal(b, &gpgPublicKey); gpgPublicKeyErr != nil {
-			return nil, gpgPublicKeyErr
-		} else if gpgPublicKey.KeyID != "" && gpgPublicKey.ASCIIArmor != "" {
-			signingKeys.GPGPublicKeys = append(signingKeys.GPGPublicKeys, gpgPublicKey)
+		if err := json.Unmarshal(b, &gpgPublicKey); err != nil {
+			return nil, err
 		}
 
+		signingKeys.GPGPublicKeys = []core.GPGPublicKey{}
+		if gpgPublicKey.KeyID != "" && gpgPublicKey.ASCIIArmor != "" {
+			signingKeys.GPGPublicKeys = append(signingKeys.GPGPublicKeys, gpgPublicKey)
+		}
+	}
+
+	if allowEmpty {
+		return &signingKeys, nil
+	}
+
+	if len(signingKeys.GPGPublicKeys) == 0 {
+		return nil, fmt.Errorf("no signing key found")
+	}
+	for _, key := range signingKeys.GPGPublicKeys {
+		if key.KeyID == "" || key.ASCIIArmor == "" {
+			return nil, fmt.Errorf("the signing key key_id or ascii_armor is empty")
+		}
 	}
 
 	return &signingKeys, nil
