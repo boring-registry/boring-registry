@@ -145,6 +145,16 @@
       ]
     },
     {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true
+    },
+    {
       "matchPackageNames": [
         "go",
         "golang"
@@ -153,7 +163,9 @@
         "* 2 * * 0"
       ],
       "groupName": "go version",
-      "groupSlug": "go-version"
+      "groupSlug": "go-version",
+      // Also covers the golang image in the Dockerfile, as a group is only automerged if all of its updates are
+      "automerge": true
     }
   ]
 }
