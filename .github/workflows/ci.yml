@@ -30,7 +30,7 @@ jobs:
           restore-keys: pre-commit-go-
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - run: python -m pip install pre-commit
       # Replaces pre-commit/action, because its cache key doesn't include the Go version.
       # Hooks like golangci-lint are compiled with Go and fail if they were built with an older Go version than the one in go.mod.
