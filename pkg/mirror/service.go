@@ -124,9 +124,15 @@ func (p *pullThroughMirror) ListProviderInstallation(ctx context.Context, provid
 
 	if err == nil && versionExists(provider.Version, response) {
 		// The request to the upstream registry was successful, we can return the response
-		sha256Sums, err := p.upstreamSha256Sums(ctx, provider, response)
+		sha256Sums, err := p.upstreamSha256Sums(upstreamCtx, provider, response)
 		if err != nil {
-			return nil, err
+			var urlError *url.Error
+			if isUrlError := errors.As(err, &urlError); !isUrlError {
+				// It's not a network-related error, therefore we abort the attempt
+				return nil, err
+			}
+			// Try to retrieve the information from the mirror
+			return p.mirror.ListProviderInstallation(ctx, provider)
 		}
 		for _, version := range response.Versions {
 			if version.Version != provider.Version {
