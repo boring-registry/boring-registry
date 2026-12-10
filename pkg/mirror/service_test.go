@@ -577,6 +577,141 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 			},
 		},
 		{
+			name: "upstream SHA256SUMS network error falls back to mirror",
+			svc: &pullThroughMirror{
+				upstream: &mockedUpstreamProvider{
+					customListProviderVersions: func(ctx context.Context, provider *core.Provider) (*core.ProviderVersions, error) {
+						return &core.ProviderVersions{
+							Versions: []core.ProviderVersion{
+								{
+									Version:   "1.2.3",
+									Platforms: []core.Platform{{OS: "linux", Arch: "amd64"}},
+								},
+							},
+						}, nil
+					},
+					customGetProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
+						return &core.Provider{
+							Hostname:   "registry.example.com",
+							Namespace:  "hashicorp",
+							Name:       "random",
+							Version:    "1.2.3",
+							SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
+						}, nil
+					},
+					customShaSums: func(ctx context.Context, provider *core.Provider) (*core.Sha256Sums, error) {
+						return nil, &url.Error{Op: "Get", URL: provider.SHASumsURL, Err: context.DeadlineExceeded}
+					},
+				},
+				mirror: &mirror{
+					storage: &mockedStorage{
+						listMirrorProviders: func(ctx context.Context, provider *core.Provider) ([]*core.Provider, error) {
+							return []*core.Provider{
+								{
+									Namespace:   "hashicorp",
+									Name:        "random",
+									Version:     "1.2.3",
+									OS:          "linux",
+									Arch:        "amd64",
+									DownloadURL: "https://terraform.example.com/pre-signed-url",
+								},
+							}, nil
+						},
+						getMirroredProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
+							return &core.Provider{
+								Hostname:   "registry.example.com",
+								Namespace:  "hashicorp",
+								Name:       "random",
+								Version:    "1.2.3",
+								OS:         "linux",
+								Arch:       "amd64",
+								SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
+							}, nil
+						},
+						mirroredSha256Sum: func(ctx context.Context, provider *core.Provider) (*core.Sha256Sums, error) {
+							return &core.Sha256Sums{
+								Entries: map[string][]byte{
+									"terraform-provider-random_1.2.3_linux_amd64.zip": []byte("123456789"),
+								},
+							}, nil
+						},
+					},
+				},
+			},
+			args: args{
+				ctx: context.Background(),
+				provider: &core.Provider{
+					Hostname:  "registry.example.com",
+					Namespace: "hashicorp",
+					Name:      "random",
+					Version:   "1.2.3",
+				},
+			},
+			want: &ListProviderInstallationResponse{
+				Archives: map[string]Archive{
+					"linux_amd64": {
+						Url:    "https://terraform.example.com/pre-signed-url",
+						Hashes: []string{fmt.Sprintf("zh:%x", []byte("123456789"))},
+					},
+				},
+				mirrorSource: mirrorSource{isMirror: true},
+			},
+		},
+		{
+			name: "upstream SHA256SUMS fetch is bounded by the upstream timeout",
+			svc: &pullThroughMirror{
+				upstream: &mockedUpstreamProvider{
+					customListProviderVersions: func(ctx context.Context, provider *core.Provider) (*core.ProviderVersions, error) {
+						return &core.ProviderVersions{
+							Versions: []core.ProviderVersion{
+								{
+									Version:   "1.2.3",
+									Platforms: []core.Platform{{OS: "linux", Arch: "amd64"}},
+								},
+							},
+						}, nil
+					},
+					customGetProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
+						return &core.Provider{
+							Hostname:   "registry.example.com",
+							Namespace:  "hashicorp",
+							Name:       "random",
+							Version:    "1.2.3",
+							SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
+						}, nil
+					},
+					customShaSums: func(ctx context.Context, provider *core.Provider) (*core.Sha256Sums, error) {
+						if _, ok := ctx.Deadline(); !ok {
+							return nil, errors.New("SHA256SUMS fetched without a deadline")
+						}
+						return &core.Sha256Sums{
+							Entries: map[string][]byte{
+								"terraform-provider-random_1.2.3_linux_amd64.zip": []byte("123456789"),
+							},
+						}, nil
+					},
+				},
+			},
+			args: args{
+				ctx: context.Background(),
+				provider: &core.Provider{
+					Hostname:  "registry.example.com",
+					Namespace: "hashicorp",
+					Name:      "random",
+					Version:   "1.2.3",
+				},
+			},
+			want: &ListProviderInstallationResponse{
+				Archives: map[string]Archive{
+					"linux_amd64": {
+						Url:    "terraform-provider-random_1.2.3_linux_amd64.zip",
+						Hashes: []string{fmt.Sprintf("zh:%x", []byte("123456789"))},
+					},
+				},
+				mirrorSource: mirrorSource{isMirror: false},
+			},
+		},
+		{
 			name: "empty providers from mirror returns error instead of panic",
 			svc: &pullThroughMirror{
 				upstream: &mockedUpstreamProvider{
