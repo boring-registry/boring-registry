@@ -106,8 +106,9 @@
       "automerge": true
     },
     {
-      "matchManagers": [
-        "pip_requirements"
+      "description": "Automerge minor and patch updates of the docs dependencies, i.e. the mkdocs Python packages and the mkdocs-material image",
+      "matchFileNames": [
+        "docs/**"
       ],
       "matchUpdateTypes": [
         "minor",
