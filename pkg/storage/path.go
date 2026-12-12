@@ -111,16 +111,13 @@ func readSHASums(r io.Reader, name string) (string, error) {
 func moduleFromObject(key string, fileExtension string) (*core.Module, error) {
 	dir, file := path.Split(key)
 
-	dirParts := strings.Split(dir, "/")
-	for _, part := range dirParts {
-		dirParts = dirParts[1:] // Remove the first item
-		if part == string(internalModuleType) {
-			break
-		}
+	// The directory is <prefix>/modules/<namespace>/<name>/<provider>, and the prefix can contain a "modules" segment as well.
+	// Therefore, count from the end instead of searching for the first "modules" segment.
+	dirParts := strings.Split(strings.TrimSuffix(dir, "/"), "/")
+	if len(dirParts) < 4 || dirParts[len(dirParts)-4] != string(internalModuleType) {
+		return nil, fmt.Errorf("module key is invalid: expected <prefix>/%s/<namespace>/<name>/<provider> as directory", internalModuleType)
 	}
-	if len(dirParts) < 3 {
-		return nil, fmt.Errorf("module key is invalid: expected 3 directory parts, but was %d", len(dirParts))
-	}
+	dirParts = dirParts[len(dirParts)-3:]
 
 	fileExtension = fmt.Sprintf(".%s", fileExtension) // Add the dot to the file extension
 	if !strings.HasSuffix(file, fileExtension) {
