@@ -14,16 +14,22 @@ import (
 
 	"github.com/boring-registry/boring-registry/pkg/core"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	signer "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	s3manager "github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	assertion "github.com/stretchr/testify/assert"
 )
 
 type mockS3Client struct {
 	headObject func(ctx context.Context, params *s3.HeadObjectInput, optFns ...func(*s3.Options)) (*s3.HeadObjectOutput, error)
+
+	// objectKeys are the keys in the bucket.
+	// ListObjectsV2 returns those that start with the requested prefix, like a bucket would.
+	objectKeys []string
 }
 
 func (m *mockS3Client) HeadObject(ctx context.Context, params *s3.HeadObjectInput, optFns ...func(*s3.Options)) (*s3.HeadObjectOutput, error) {
@@ -31,7 +37,13 @@ func (m *mockS3Client) HeadObject(ctx context.Context, params *s3.HeadObjectInpu
 }
 
 func (m *mockS3Client) ListObjectsV2(ctx context.Context, input *s3.ListObjectsV2Input, f ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
-	panic("not yet implemented, as we don't have tests using it")
+	out := &s3.ListObjectsV2Output{}
+	for _, key := range m.objectKeys {
+		if strings.HasPrefix(key, aws.ToString(input.Prefix)) {
+			out.Contents = append(out.Contents, s3types.Object{Key: aws.String(key)})
+		}
+	}
+	return out, nil
 }
 
 func (m *mockS3Client) CopyObject(ctx context.Context, params *s3.CopyObjectInput, optFns ...func(*s3.Options)) (*s3.CopyObjectOutput, error) {
@@ -545,6 +557,69 @@ func TestS3Storage_getProvider(t *testing.T) {
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("S3Storage.getProvider() = %v, want %v", got, tt.want)
 			}
+		})
+	}
+}
+
+func TestS3Storage_ListModuleVersions(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		description string
+		prefix      string
+		objectKeys  []string
+		want        []string
+	}{
+		{
+			description: "without prefix",
+			prefix:      "",
+			objectKeys:  []string{modulePath("", "acme", "vpc", "cloud", "1.0.0", "tar.gz")},
+			want:        []string{"1.0.0"},
+		},
+		{
+			description: "with prefix",
+			prefix:      "registry",
+			objectKeys:  []string{modulePath("registry", "acme", "vpc", "cloud", "1.0.0", "tar.gz")},
+			want:        []string{"1.0.0"},
+		},
+		{
+			description: "with prefix that is a modules segment",
+			prefix:      "modules",
+			objectKeys:  []string{modulePath("modules", "acme", "vpc", "cloud", "1.0.0", "tar.gz")},
+			want:        []string{"1.0.0"},
+		},
+		{
+			description: "with prefix of only modules segments",
+			prefix:      "modules/modules",
+			objectKeys:  []string{modulePath("modules/modules", "acme", "vpc", "cloud", "1.0.0", "tar.gz")},
+			want:        []string{"1.0.0"},
+		},
+		{
+			description: "with prefix containing a modules segment",
+			prefix:      "foo/modules/bar",
+			objectKeys:  []string{modulePath("foo/modules/bar", "acme", "vpc", "cloud", "1.0.0", "tar.gz")},
+			want:        []string{"1.0.0"},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.description, func(t *testing.T) {
+			s := &S3Storage{
+				client:              &mockS3Client{objectKeys: tc.objectKeys},
+				presignClient:       &mockS3PresignClient{},
+				bucket:              "bucket",
+				bucketPrefix:        tc.prefix,
+				moduleArchiveFormat: "tar.gz",
+			}
+
+			modules, err := s.ListModuleVersions(context.Background(), "acme", "vpc", "cloud")
+			assertion.NoError(t, err)
+
+			var versions []string
+			for _, m := range modules {
+				versions = append(versions, m.Version)
+			}
+			assertion.Equal(t, tc.want, versions)
 		})
 	}
 }
