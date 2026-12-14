@@ -65,9 +65,11 @@ func mirrorProviderPath(prefix, hostname, namespace, name, version, os, arch str
 	return providerPath(prefix, mirrorProviderType, hostname, namespace, name, version, os, arch)
 }
 
-// modulePathPrefix returns a <prefix>/modules/<namespace>/<name>/<provider> prefix
+// modulePathPrefix returns a <prefix>/modules/<namespace>/<name>/<provider>/ prefix
 func modulePathPrefix(prefix, namespace, name, provider string) string {
-	return path.Join(prefix, string(internalModuleType), namespace, name, provider)
+	// Object storage lists every key that starts with the prefix as a string, and doesn't treat it as a directory.
+	// Without the trailing slash, listing ".../vpc/cloud" would therefore also return keys under ".../vpc/cloud-beta/".
+	return path.Join(prefix, string(internalModuleType), namespace, name, provider) + "/"
 }
 
 func modulePath(prefix, namespace, name, provider, version, archiveFormat string) string {
