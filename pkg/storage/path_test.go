@@ -276,6 +276,18 @@ func TestModuleFromObject(t *testing.T) {
 			},
 		},
 		{
+			annotation:    "valid key with a prefix containing a modules segment",
+			key:           "foo/modules/bar/modules/hashicorp/consul/aws/hashicorp-consul-aws-0.11.0.tar.gz",
+			fileExtension: "tar.gz",
+			expectedError: false,
+			result: core.Module{
+				Namespace: "hashicorp",
+				Name:      "consul",
+				Provider:  "aws",
+				Version:   "0.11.0",
+			},
+		},
+		{
 			annotation:    "key with another file extension than provided",
 			key:           "/boring-registry/test/modules/hashicorp/consul/aws/hashicorp-consul-aws-0.11.0.zip",
 			fileExtension: "tar.gz",
