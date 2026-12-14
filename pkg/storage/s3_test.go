@@ -600,6 +600,15 @@ func TestS3Storage_ListModuleVersions(t *testing.T) {
 			objectKeys:  []string{modulePath("foo/modules/bar", "acme", "vpc", "cloud", "1.0.0", "tar.gz")},
 			want:        []string{"1.0.0"},
 		},
+		{
+			description: "with another provider sharing the name prefix",
+			prefix:      "registry",
+			objectKeys: []string{
+				modulePath("registry", "acme", "vpc", "cloud", "1.0.0", "tar.gz"),
+				modulePath("registry", "acme", "vpc", "cloud-beta", "2.0.0", "tar.gz"),
+			},
+			want: []string{"1.0.0"},
+		},
 	}
 
 	for _, tc := range testCases {
