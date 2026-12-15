@@ -1,4 +1,4 @@
-FROM squidfunk/mkdocs-material:9.7.7@sha256:51b87149d227691486b5f08993d28c65ca7e4990010664b697265b8e6fcd5287
+FROM squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
 
 WORKDIR /docs
 COPY docs/requirements.txt /docs/requirements.txt
