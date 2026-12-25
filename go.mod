@@ -32,7 +32,7 @@ require (
 	github.com/testcontainers/testcontainers-go/modules/azure v0.45.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
-	google.golang.org/api v0.317.0
+	google.golang.org/api v0.318.0
 )
 
 require (
