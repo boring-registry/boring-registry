@@ -408,7 +408,7 @@ func TestProvider_Clone(t *testing.T) {
 			name: "provider without SigningKeys",
 			provider: Provider{
 				Hostname:  "registry.example.com",
-				Namespace: "hashicorp",
+				Namespace: "acme",
 				Name:      "random",
 				Version:   "1.2.3",
 				OS:        "linux",
@@ -419,7 +419,7 @@ func TestProvider_Clone(t *testing.T) {
 			name: "provider with all fields non-empty",
 			provider: Provider{
 				Hostname:            "registry.example.com",
-				Namespace:           "hashicorp",
+				Namespace:           "acme",
 				Name:                "random",
 				Version:             "1.2.3",
 				OS:                  "linux",
