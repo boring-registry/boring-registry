@@ -19,24 +19,24 @@ func TestModule_ID(t *testing.T) {
 		{
 			name: "valid provider without version disabled",
 			module: Module{
-				Namespace: "hashicorp",
+				Namespace: "acme",
 				Name:      "random",
 				Provider:  "aws",
 				Version:   "v1.2.3",
 			},
 			version:    false,
-			expectedID: "hashicorp/random/aws",
+			expectedID: "acme/random/aws",
 		},
 		{
 			name: "valid provider without version enabled",
 			module: Module{
-				Namespace: "hashicorp",
+				Namespace: "acme",
 				Name:      "random",
 				Provider:  "aws",
 				Version:   "v1.2.3",
 			},
 			version:    true,
-			expectedID: "hashicorp/random/aws/v1.2.3",
+			expectedID: "acme/random/aws/v1.2.3",
 		},
 	}
 

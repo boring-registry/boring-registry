@@ -39,7 +39,7 @@ func counterValue(t *testing.T, vec *prometheus.CounterVec, labels prometheus.La
 func Test_cachedUpstreamProvider_cacheMetrics(t *testing.T) {
 	provider := &core.Provider{
 		Hostname:  "registry.opentofu.org",
-		Namespace: "hashicorp",
+		Namespace: "acme",
 		Name:      "random",
 		Version:   "1.0.0",
 		OS:        "linux",

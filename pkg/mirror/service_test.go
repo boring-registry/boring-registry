@@ -92,7 +92,7 @@ func Test_pullThroughMirror_ListProviderVersions(t *testing.T) {
 				return args{
 					ctx: ctx,
 					provider: &core.Provider{
-						Namespace: "hashicorp",
+						Namespace: "acme",
 						Name:      "random",
 					},
 				}
@@ -163,7 +163,7 @@ func Test_pullThroughMirror_ListProviderVersions(t *testing.T) {
 						listMirrorProviders: func(ctx context.Context, provider *core.Provider) ([]*core.Provider, error) {
 							return []*core.Provider{
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "0.1.2",
 									OS:          "linux",
@@ -171,7 +171,7 @@ func Test_pullThroughMirror_ListProviderVersions(t *testing.T) {
 									DownloadURL: "https://terraform.example.com/",
 								},
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "0.1.2",
 									OS:          "linux",
@@ -179,7 +179,7 @@ func Test_pullThroughMirror_ListProviderVersions(t *testing.T) {
 									DownloadURL: "https://terraform.example.com/",
 								},
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "1.2.3",
 									OS:          "linux",
@@ -252,7 +252,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "0.1.2",
 				},
@@ -301,7 +301,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						}
 						return &core.Provider{
 							Hostname:   "registry.example.com",
-							Namespace:  "hashicorp",
+							Namespace:  "acme",
 							Name:       "random",
 							Version:    "2.0.0",
 							SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
@@ -320,7 +320,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "2.0.0",
 				},
@@ -364,7 +364,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						listMirrorProviders: func(ctx context.Context, provider *core.Provider) ([]*core.Provider, error) {
 							return []*core.Provider{
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "2.0.0",
 									OS:          "linux",
@@ -372,7 +372,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 									DownloadURL: "https://terraform.example.com/pre-signed-url",
 								},
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "2.0.0",
 									OS:          "linux",
@@ -384,7 +384,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						getMirroredProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
 							return &core.Provider{
 								Hostname:   "registry.example.com",
-								Namespace:  "hashicorp",
+								Namespace:  "acme",
 								Name:       "random",
 								Version:    "2.0.0",
 								OS:         "linux",
@@ -407,7 +407,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "2.0.0",
 				},
@@ -461,7 +461,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 					customGetProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
 						return &core.Provider{
 							Hostname:   "registry.example.com",
-							Namespace:  "hashicorp",
+							Namespace:  "acme",
 							Name:       "random",
 							Version:    "0.1.0",
 							SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
@@ -481,7 +481,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "0.1.0",
 				},
@@ -514,7 +514,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						listMirrorProviders: func(ctx context.Context, provider *core.Provider) ([]*core.Provider, error) {
 							return []*core.Provider{
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "1.2.3",
 									OS:          "linux",
@@ -522,7 +522,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 									DownloadURL: "https://terraform.example.com/pre-signed-url",
 								},
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "1.2.3",
 									OS:          "linux",
@@ -534,7 +534,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						getMirroredProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
 							return &core.Provider{
 								Hostname:   "registry.example.com",
-								Namespace:  "hashicorp",
+								Namespace:  "acme",
 								Name:       "random",
 								Version:    "1.2.3",
 								OS:         "linux",
@@ -557,7 +557,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "1.2.3",
 				},
@@ -593,7 +593,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 					customGetProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
 						return &core.Provider{
 							Hostname:   "registry.example.com",
-							Namespace:  "hashicorp",
+							Namespace:  "acme",
 							Name:       "random",
 							Version:    "1.2.3",
 							SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
@@ -608,7 +608,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						listMirrorProviders: func(ctx context.Context, provider *core.Provider) ([]*core.Provider, error) {
 							return []*core.Provider{
 								{
-									Namespace:   "hashicorp",
+									Namespace:   "acme",
 									Name:        "random",
 									Version:     "1.2.3",
 									OS:          "linux",
@@ -620,7 +620,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 						getMirroredProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
 							return &core.Provider{
 								Hostname:   "registry.example.com",
-								Namespace:  "hashicorp",
+								Namespace:  "acme",
 								Name:       "random",
 								Version:    "1.2.3",
 								OS:         "linux",
@@ -642,7 +642,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "1.2.3",
 				},
@@ -674,7 +674,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 					customGetProvider: func(ctx context.Context, provider *core.Provider) (*core.Provider, error) {
 						return &core.Provider{
 							Hostname:   "registry.example.com",
-							Namespace:  "hashicorp",
+							Namespace:  "acme",
 							Name:       "random",
 							Version:    "1.2.3",
 							SHASumsURL: "https://registry.example.com/this/is/the/shasums/file",
@@ -696,7 +696,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "1.2.3",
 				},
@@ -731,7 +731,7 @@ func Test_pullThroughMirror_ListProviderInstallation(t *testing.T) {
 				ctx: context.Background(),
 				provider: &core.Provider{
 					Hostname:  "registry.example.com",
-					Namespace: "hashicorp",
+					Namespace: "acme",
 					Name:      "random",
 					Version:   "0.1.2",
 				},

@@ -147,7 +147,7 @@ func TestS3Storage_UploadProviderReleaseFiles(t *testing.T) {
 	}{
 		{
 			description: "provider file exists already",
-			namespace:   "hashicorp",
+			namespace:   "acme",
 			name:        "random",
 			filename:    "terraform-provider-random_2.0.0_linux_amd64.zip",
 			client: &mockS3Client{
@@ -159,7 +159,7 @@ func TestS3Storage_UploadProviderReleaseFiles(t *testing.T) {
 		},
 		{
 			description: "upload file successfully",
-			namespace:   "hashicorp",
+			namespace:   "acme",
 			name:        "random",
 			filename:    "terraform-provider-random_2.0.0_linux_amd64.zip",
 			content:     "test",
@@ -193,10 +193,10 @@ func TestS3Storage_UploadProviderReleaseFiles(t *testing.T) {
 func TestSigningKeys(t *testing.T) {
 	var (
 		validGPGPublicKey = core.GPGPublicKey{
-			KeyID:      "51852D87348FFC4C",
-			ASCIIArmor: "-----BEGIN LPGP PUBLIC KEY BLOCK-----\\nVersion: GnuPG v1\\n\\nmQENBFMORM0BCADBRyKO1MhCirazOSVwcfTr1xUxjPvfxD3hjUwHtjsOy/bT6p9f\\nW2mRPfwnq2JB5As+paL3UGDsSRDnK9KAxQb0NNF4+eVhr/EJ18s3wwXXDMjpIifq\\nfIm2WyH3G+aRLTLPIpscUNKDyxFOUbsmgXAmJ46Re1fn8uKxKRHbfa39aeuEYWFA\\n3drdL1WoUngvED7f+RnKBK2G6ZEpO+LDovQk19xGjiMTtPJrjMjZJ3QXqPvx5wca\\nKSZLr4lMTuoTI/ZXyZy5bD4tShiZz6KcyX27cD70q2iRcEZ0poLKHyEIDAi3TM5k\\nSwbbWBFd5RNPOR0qzrb/0p9ksKK48IIfH2FvABEBAAG0K0hhc2hpQ29ycCBTZWN1\\ncml0eSA8c2VjdXJpdHlAaGFzaGljb3JwLmNvbT6JATgEEwECACIFAlMORM0CGwMG\\nCwkIBwMCBhUIAgkKCwQWAgMBAh4BAheAAAoJEFGFLYc0j/xMyWIIAIPhcVqiQ59n\\nJc07gjUX0SWBJAxEG1lKxfzS4Xp+57h2xxTpdotGQ1fZwsihaIqow337YHQI3q0i\\nSqV534Ms+j/tU7X8sq11xFJIeEVG8PASRCwmryUwghFKPlHETQ8jJ+Y8+1asRydi\\npsP3B/5Mjhqv/uOK+Vy3zAyIpyDOMtIpOVfjSpCplVRdtSTFWBu9Em7j5I2HMn1w\\nsJZnJgXKpybpibGiiTtmnFLOwibmprSu04rsnP4ncdC2XRD4wIjoyA+4PKgX3sCO\\nklEzKryWYBmLkJOMDdo52LttP3279s7XrkLEE7ia0fXa2c12EQ0f0DQ1tGUvyVEW\\nWmJVccm5bq25AQ0EUw5EzQEIANaPUY04/g7AmYkOMjaCZ6iTp9hB5Rsj/4ee/ln9\\nwArzRO9+3eejLWh53FoN1rO+su7tiXJA5YAzVy6tuolrqjM8DBztPxdLBbEi4V+j\\n2tK0dATdBQBHEh3OJApO2UBtcjaZBT31zrG9K55D+CrcgIVEHAKY8Cb4kLBkb5wM\\nskn+DrASKU0BNIV1qRsxfiUdQHZfSqtp004nrql1lbFMLFEuiY8FZrkkQ9qduixo\\nmTT6f34/oiY+Jam3zCK7RDN/OjuWheIPGj/Qbx9JuNiwgX6yRj7OE1tjUx6d8g9y\\n0H1fmLJbb3WZZbuuGFnK6qrE3bGeY8+AWaJAZ37wpWh1p0cAEQEAAYkBHwQYAQIA\\nCQUCUw5EzQIbDAAKCRBRhS2HNI/8TJntCAClU7TOO/X053eKF1jqNW4A1qpxctVc\\nz8eTcY8Om5O4f6a/rfxfNFKn9Qyja/OG1xWNobETy7MiMXYjaa8uUx5iFy6kMVaP\\n0BXJ59NLZjMARGw6lVTYDTIvzqqqwLxgliSDfSnqUhubGwvykANPO+93BBx89MRG\\nunNoYGXtPlhNFrAsB1VR8+EyKLv2HQtGCPSFBhrjuzH3gxGibNDDdFQLxxuJWepJ\\nEK1UbTS4ms0NgZ2Uknqn1WRU1Ki7rE4sTy68iZtWpKQXZEJa0IGnuI2sSINGcXCJ\\noEIgXTMyCILo34Fa/C6VCm2WBgz9zZO8/rHIiQm1J5zqz0DrDwKBUM9C\\n=LYpS\\n-----END PGP PUBLIC KEY BLOCK-----",
-			Source:     "HashiCorp",
-			SourceURL:  "https://www.hashicorp.com/security.html",
+			KeyID:      "0123456789ABCDEF",
+			ASCIIArmor: "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n-----END PGP PUBLIC KEY BLOCK-----",
+			Source:     "Acme",
+			SourceURL:  "https://www.example.com/security.html",
 		}
 		validSigningKeys = core.SigningKeys{
 			GPGPublicKeys: []core.GPGPublicKey{
@@ -226,7 +226,7 @@ func TestSigningKeys(t *testing.T) {
 		{
 			annotation: "empty namespace",
 			data: map[string][]byte{
-				"providers/hashicorp/signing-keys.json": validSigningKeysBytes,
+				"providers/acme/signing-keys.json": validSigningKeysBytes,
 			},
 			namespace:     "",
 			expectedError: true,
@@ -235,9 +235,9 @@ func TestSigningKeys(t *testing.T) {
 		{
 			annotation: "download fails",
 			data: map[string][]byte{
-				"providers/hashicorp/signing-keys.json": validSigningKeysBytes,
+				"providers/acme/signing-keys.json": validSigningKeysBytes,
 			},
-			namespace:     "hashicorp",
+			namespace:     "acme",
 			returnError:   true,
 			expectedError: true,
 			expect:        validSigningKeys,
@@ -245,27 +245,27 @@ func TestSigningKeys(t *testing.T) {
 		{
 			annotation: "empty object",
 			data: map[string][]byte{
-				"providers/hashicorp/signing-keys.json": []byte(""),
+				"providers/acme/signing-keys.json": []byte(""),
 			},
-			namespace:     "hashicorp",
+			namespace:     "acme",
 			expectedError: true,
 			expect:        validSigningKeys,
 		},
 		{
 			annotation: "only single gpg_public_key for the provider namespace",
 			data: map[string][]byte{
-				"providers/hashicorp/signing-keys.json": validGPGPublicKeyBytes,
+				"providers/acme/signing-keys.json": validGPGPublicKeyBytes,
 			},
-			namespace:     "hashicorp",
+			namespace:     "acme",
 			expectedError: false,
 			expect:        validSigningKeys,
 		},
 		{
 			annotation: "signing_keys with a single gpg_public_key",
 			data: map[string][]byte{
-				"providers/hashicorp/signing-keys.json": validSigningKeysBytes,
+				"providers/acme/signing-keys.json": validSigningKeysBytes,
 			},
-			namespace:     "hashicorp",
+			namespace:     "acme",
 			expectedError: false,
 			expect:        validSigningKeys,
 		},

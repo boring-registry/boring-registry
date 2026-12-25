@@ -12,7 +12,7 @@ func TestUnmarshalSigningKeys(t *testing.T) {
 	t.Parallel()
 
 	key := core.GPGPublicKey{
-		KeyID:      "51852D87348FFC4C",
+		KeyID:      "0123456789ABCDEF",
 		ASCIIArmor: "-----BEGIN PGP PUBLIC KEY BLOCK-----",
 	}
 
@@ -64,23 +64,23 @@ func TestUnmarshalSigningKeys(t *testing.T) {
 		},
 		{
 			name:     "core.SigningKeys format",
-			body:     `{"gpg_public_keys":[{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}]}`,
+			body:     `{"gpg_public_keys":[{"key_id":"0123456789ABCDEF","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}]}`,
 			expected: []core.GPGPublicKey{key},
 		},
 		{
 			name:     "legacy core.GPGPublicKey format",
-			body:     `{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
+			body:     `{"key_id":"0123456789ABCDEF","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
 			expected: []core.GPGPublicKey{key},
 		},
 		{
 			name:       "legacy core.GPGPublicKey format with allowEmpty",
-			body:       `{"key_id":"51852D87348FFC4C","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
+			body:       `{"key_id":"0123456789ABCDEF","ascii_armor":"-----BEGIN PGP PUBLIC KEY BLOCK-----"}`,
 			allowEmpty: true,
 			expected:   []core.GPGPublicKey{key},
 		},
 		{
 			name:        "legacy core.GPGPublicKey format without ascii_armor",
-			body:        `{"key_id":"51852D87348FFC4C"}`,
+			body:        `{"key_id":"0123456789ABCDEF"}`,
 			expectError: true,
 		},
 		{
