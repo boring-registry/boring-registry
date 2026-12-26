@@ -1,7 +1,7 @@
 # boring-registry
 
 <!-- Absolute URLs are required, as this file is also rendered as the docs landing page through the docs/README.md symlink. -->
-<!--a href="https://github.com/boring-registry/boring-registry/blob/main/docs/assets/logo/boring-registry-icon-color-1024.png" title="View the logo in full size"><img src="https://raw.githubusercontent.com/boring-registry/boring-registry/main/docs/assets/logo/boring-registry-icon-color.svg" alt="boring-registry logo: a cylindrical core drilled out of a cube" width="160"></a-->
+<a href="https://github.com/boring-registry/boring-registry/blob/main/docs/assets/logo/boring-registry-icon-color-1024.png" title="View the logo in full size"><img src="https://raw.githubusercontent.com/boring-registry/boring-registry/main/docs/assets/logo/boring-registry-icon-color.svg" alt="boring-registry logo: a cylindrical core drilled out of a cube" width="160"></a>
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/boring-registry)](https://artifacthub.io/packages/search?repo=boring-registry)
 
