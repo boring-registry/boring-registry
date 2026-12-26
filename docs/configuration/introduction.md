@@ -18,6 +18,9 @@ Example: To enable debug logging you can either pass the `--debug` flag or set t
 - [OIDC](./authentication/oidc.md)
 - [Okta](./authentication/okta.md)
 
+API tokens and OIDC can be enabled at the same time, in which case a request is authorized if either method accepts its token.
+This is useful when for example CI runners authenticate with API tokens, while engineers use `terraform login` or `tofu login`.
+
 ## Storage Backends
 
 The boring-registry persists modules and providers in an object storage.
