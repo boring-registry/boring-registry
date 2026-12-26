@@ -232,7 +232,8 @@ func (s *AzureStorage) listProviderVersions(ctx context.Context, pt providerType
 
 	var providers []*core.Provider
 	pager := s.client.NewListBlobsFlatPager(s.container, &azblob.ListBlobsFlatOptions{
-		Prefix: &prefix,
+		// Without the trailing slash, listing ".../cloud" would also return the archives under ".../cloud-beta/"
+		Prefix: to.Ptr(fmt.Sprintf("%s/", prefix)),
 	})
 	for pager.More() {
 		page, err := pager.NextPage(ctx)
