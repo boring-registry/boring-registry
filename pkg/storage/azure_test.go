@@ -3,10 +3,16 @@ package storage
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/boring-registry/boring-registry/pkg/core"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob/sas"
@@ -306,4 +312,65 @@ func TestNewAzureStorage_RejectsSignedURLExpiryAboveKeyMaximum(t *testing.T) {
 			assertion.New(t).ErrorContains(err, "exceeds the Azure user delegation key maximum")
 		})
 	}
+}
+
+// newFakeAzureStorage returns an AzureStorage whose container holds the given keys and only supports listing them
+func newFakeAzureStorage(t *testing.T, objectKeys []string) *AzureStorage {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var blobs strings.Builder
+		for _, key := range objectKeys {
+			if strings.HasPrefix(key, r.URL.Query().Get("prefix")) {
+				fmt.Fprintf(&blobs, "<Blob><Name>%s</Name></Blob>", key)
+			}
+		}
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = fmt.Fprintf(w, "<EnumerationResults><Blobs>%s</Blobs></EnumerationResults>", blobs.String())
+	}))
+	t.Cleanup(server.Close)
+
+	client, err := azblob.NewClientWithNoCredential(server.URL, nil)
+	assertion.NoError(t, err)
+	sharedKeyCred, err := azblob.NewSharedKeyCredential("example", "ZXhhbXBsZQ==")
+	assertion.NoError(t, err)
+
+	return NewAzuriteStorage(client, sharedKeyCred, "example", "container", "", DefaultModuleArchiveFormat, 5*time.Minute).(*AzureStorage)
+}
+
+func TestAzureStorage_ListProviders_NameIsPrefixOfAnotherProvider(t *testing.T) {
+	archive := func(pt providerType, hostname, name, version string) string {
+		archivePath, _, _ := providerPath("", pt, hostname, "acme", name, version, "linux", "amd64")
+		return archivePath
+	}
+	s := newFakeAzureStorage(t, []string{
+		archive(internalProviderType, "", "cloud", "1.0.0"),
+		archive(internalProviderType, "", "cloud-beta", "1.0.0"),
+		archive(internalProviderType, "", "cloud-beta", "2.0.0"),
+		archive(mirrorProviderType, "registry.example.com", "cloud", "1.0.0"),
+		archive(mirrorProviderType, "registry.example.com", "cloud-beta", "1.0.0"),
+	})
+
+	t.Run("internal", func(t *testing.T) {
+		got, err := s.ListProviderVersions(context.Background(), "acme", "cloud")
+		assertion.NoError(t, err)
+		assertion.Equal(t, []core.ProviderVersion{{
+			Namespace: "acme",
+			Name:      "cloud",
+			Version:   "1.0.0",
+			Platforms: []core.Platform{{OS: "linux", Arch: "amd64"}},
+		}}, got.Versions)
+	})
+
+	t.Run("mirror", func(t *testing.T) {
+		got, err := s.ListMirroredProviders(context.Background(), &core.Provider{
+			Hostname:  "registry.example.com",
+			Namespace: "acme",
+			Name:      "cloud",
+			Version:   "1.0.0",
+		})
+		assertion.NoError(t, err)
+		if assertion.Len(t, got, 1) {
+			assertion.Equal(t, "cloud", got[0].Name)
+		}
+	})
 }
