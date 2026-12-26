@@ -46,6 +46,8 @@ theme:
         name: Switch to light mode
 
   name: material
+  logo: assets/logo/boring-registry-icon-white.svg
+  favicon: assets/logo/favicon.ico
   features:
     - content.code.annotate
     - navigation.top
