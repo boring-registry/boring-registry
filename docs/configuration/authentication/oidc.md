@@ -22,6 +22,7 @@ The following configuration options are available:
 |`--auth-oidc-scopes`|`BORING_REGISTRY_AUTH_OIDC_SCOPES`|List of OAuth2 scopes|
 |`--auth-oidc-auth-url`|`BORING_REGISTRY_AUTH_OIDC_AUTH_URL`|Override the OIDC authorization URL returned in `.well-known/terraform.json`. Defaults to the URL from OIDC discovery|
 |`--auth-oidc-audience`|`BORING_REGISTRY_AUTH_OIDC_AUDIENCE`|Override the expected audience (`aud`) claim for JWT verification. Defaults to `--auth-oidc-clientid`|
+|`--auth-oidc-signing-key-cache-ttl`|`BORING_REGISTRY_AUTH_OIDC_SIGNING_KEY_CACHE_TTL`|Duration after which the cached signing keys of the OIDC provider are refreshed (default `1h`, minimum `1m`)|
 |`--login-grant-types`|`BORING_REGISTRY_LOGIN_GRANT_TYPES`|An array describing a set of OAuth 2.0 grant types (default `[authz_code]`)|
 |`--login-ports`|`BORING_REGISTRY_LOGIN_PORTS`|Inclusive range of TCP ports that the Terraform/OpenTofu CLI may use (default `[10000,10010]`)|
 
@@ -50,6 +51,16 @@ Once a login was performed with `terraform login boring-registry.example.com:560
 With a command similar to `jq -r '.credentials."boring-registry.example.com:5601".token' ~/.terraform.d/credentials.tfrc.json`, the token can be inspected.
 
 To aid debugging, the resulting JWT token can be inspected for example at [jwt.io](https://jwt.io/).
+
+### Signing keys
+
+The boring-registry caches the signing keys of the OIDC provider to verify tokens, and refreshes them once `--auth-oidc-signing-key-cache-ttl` has passed.
+Valid tokens signed with a new key are accepted immediately, but valid tokens signed with a revoked key can still be accepted until the next refresh.
+
+If the OIDC provider is unavailable, the cached keys stay valid until they can be refreshed, so that clients can continue to use their unexpired tokens.
+
+Regular key rotations are picked up automatically.
+Only in the rare case that the OIDC provider changes the URL of its signing keys (`jwks_uri`), the boring-registry has to be restarted.
 
 ## Authentik
 
