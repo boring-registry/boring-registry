@@ -29,6 +29,7 @@ spec:
       serviceAccountName: {{ include "boring-registry.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.server.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.server.terminationGracePeriodSeconds }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
@@ -132,6 +133,7 @@ spec:
             - name: telemetry
               containerPort: {{ .Values.server.telemetryPort }}
               protocol: TCP
+          {{- include "boring-registry.lifecycle" . | nindent 10 }}
           livenessProbe:
             httpGet:
               path: /metrics
@@ -165,6 +167,7 @@ spec:
               subPath: nginx.conf
             - name: ephemeral
               mountPath: "/var/cache/nginx"
+          {{- include "boring-registry.lifecycle" . | nindent 10 }}
           # we are passing through these probes
           livenessProbe:
             httpGet:

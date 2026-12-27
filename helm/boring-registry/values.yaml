@@ -39,6 +39,13 @@ server:
   affinity: {}
   topologySpreadConstraints: []
 
+  # Seconds to wait before the containers are signaled to terminate, so that they keep serving requests until traffic is no longer routed to the pod.
+  # The preStop hook is only added on Kubernetes 1.30 or newer, set it to 0 to disable it.
+  preStopSleepSeconds: 5
+
+  # Has to be longer than preStopSleepSeconds and the 25s that in-flight requests have to complete, as Kubernetes kills the pod afterwards.
+  terminationGracePeriodSeconds: 40
+
   resources: {}
     # requests:
     #   cpu: 100m
