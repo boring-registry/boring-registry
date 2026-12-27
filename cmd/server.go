@@ -62,11 +62,12 @@ var (
 	flagAuthStaticTokens []string
 
 	// OIDC auth
-	flagAuthOidcIssuer   string
-	flagAuthOidcClientId string
-	flagAuthOidcScopes   []string
-	flagAuthOidcAuthURL  string
-	flagAuthOidcAudience string
+	flagAuthOidcIssuer             string
+	flagAuthOidcClientId           string
+	flagAuthOidcScopes             []string
+	flagAuthOidcAuthURL            string
+	flagAuthOidcAudience           string
+	flagAuthOidcSigningKeyCacheTTL time.Duration
 
 	// Okta auth
 	flagAuthOktaIssuer   string
@@ -216,6 +217,7 @@ func init() {
 	serverCmd.Flags().StringSliceVar(&flagAuthOidcScopes, "auth-oidc-scopes", nil, "List of OAuth2 scopes")
 	serverCmd.Flags().StringVar(&flagAuthOidcAuthURL, "auth-oidc-auth-url", "", "Override the OIDC authorization URL returned in .well-known/terraform.json. Defaults to the URL from OIDC discovery")
 	serverCmd.Flags().StringVar(&flagAuthOidcAudience, "auth-oidc-audience", "", "Override the expected audience (aud) claim for JWT verification. Defaults to --auth-oidc-clientid")
+	serverCmd.Flags().DurationVar(&flagAuthOidcSigningKeyCacheTTL, "auth-oidc-signing-key-cache-ttl", time.Hour, "Duration after which the cached OIDC signing keys are refreshed. Must be at least 1m")
 
 	// Terraform Login Protocol options.
 	serverCmd.Flags().StringVar(&flagAuthOktaClientId, "login-client", "", "The client_id value to use when making requests")
@@ -309,7 +311,7 @@ func setupOidc(ctx context.Context) (auth.Provider, *discovery.LoginV1, error) {
 		slog.Any("scopes", flagAuthOidcScopes),
 	)
 
-	provider, err := auth.NewOidcProvider(authCtx, flagAuthOidcIssuer, flagAuthOidcClientId, flagAuthOidcAudience)
+	provider, err := auth.NewOidcProvider(authCtx, flagAuthOidcIssuer, flagAuthOidcClientId, flagAuthOidcAudience, flagAuthOidcSigningKeyCacheTTL)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to set up oidc provider: %w", err)
 	}

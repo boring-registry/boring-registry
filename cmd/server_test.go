@@ -2,34 +2,16 @@ package cmd
 
 import (
 	"context"
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"testing"
+	"time"
+
+	"github.com/boring-registry/boring-registry/pkg/auth/idptest"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestAuthMiddleware(t *testing.T) {
-	data := `{
-				"issuer": "ISSUER",
-				"authorization_endpoint": "/auth",
-				"token_endpoint": "/token",
-				"jwks_uri": "/keys",
-				"id_token_signing_alg_values_supported": ["RS256"]
-			}`
-
-	hf := func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/.well-known/openid-configuration" {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, strings.ReplaceAll(data, "ISSUER", flagAuthOidcIssuer))
-	}
-	s := httptest.NewServer(http.HandlerFunc(hf))
-	defer s.Close()
+	idp := idptest.NewServer(t)
 
 	tests := []struct {
 		name             string
@@ -44,12 +26,12 @@ func TestAuthMiddleware(t *testing.T) {
 	}{
 		{
 			name:             "only OIDC is configured",
-			authOidcIssuer:   s.URL,
+			authOidcIssuer:   idp.Issuer(),
 			authOidcClientId: "boring-registry",
 		},
 		{
 			name:             "OIDC and Okta are both configured",
-			authOidcIssuer:   s.URL,
+			authOidcIssuer:   idp.Issuer(),
 			authOidcClientId: "boring-registry",
 			authOktaIssuer:   "something",
 			wantErr:          true,
@@ -68,6 +50,7 @@ func TestAuthMiddleware(t *testing.T) {
 		// Initializing global variables, this is potentially problematic!
 		flagAuthOidcIssuer = test.authOidcIssuer
 		flagAuthOidcClientId = test.authOidcClientId
+		flagAuthOidcSigningKeyCacheTTL = time.Hour
 		flagAuthOktaIssuer = test.authOktaIssuer
 		flagAuthOktaClientId = test.authOktaClientId
 		flagAuthOktaAuthz = test.authOktaAuthz
