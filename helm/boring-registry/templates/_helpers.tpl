@@ -70,3 +70,16 @@ Create the name of the service account to use
 {{- default "default" .Values.server.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Container lifecycle that delays the termination signal
+The sleep action is only enabled by default since Kubernetes 1.30, the "-0" suffix also matches versions such as v1.30.1-gke.100
+*/}}
+{{- define "boring-registry.lifecycle" -}}
+{{- if and .Values.server.preStopSleepSeconds (semverCompare ">=1.30-0" .Capabilities.KubeVersion.Version) -}}
+lifecycle:
+  preStop:
+    sleep:
+      seconds: {{ .Values.server.preStopSleepSeconds }}
+{{- end }}
+{{- end }}
