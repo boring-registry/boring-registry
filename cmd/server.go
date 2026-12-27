@@ -33,6 +33,10 @@ import (
 
 const (
 	apiVersion = "v1"
+
+	// shutdownTimeout is the time in-flight requests have available after a termination signal to complete.
+	// It's lower than the default Kubernetes terminationGracePeriodSeconds of 30s, so that we exit on our own before receiving a SIGKILL.
+	shutdownTimeout = 25 * time.Second
 )
 
 var (
@@ -124,6 +128,8 @@ var serverCmd = &cobra.Command{
 		group.Go(func() error {
 			select {
 			case <-sigint:
+				// Restore the default signal behavior, so that a second signal terminates the process without waiting for in-flight requests
+				signal.Stop(sigint)
 				cancel()
 			case <-ctx.Done():
 				return ctx.Err()
@@ -135,18 +141,7 @@ var serverCmd = &cobra.Command{
 		group.Go(func() error {
 			<-ctx.Done()
 
-			if err := server.Shutdown(ctx); err != nil {
-				if err != context.Canceled {
-					slog.Error("failed to terminate server", slog.String("error", err.Error()))
-				}
-			}
-
-			if err := telemetryServer.Shutdown(ctx); err != nil {
-				if err != context.Canceled {
-					slog.Error("failed to terminate telemetry server", slog.String("error", err.Error()))
-				}
-			}
-
+			shutdownServers(ctx, shutdownTimeout, server, telemetryServer)
 			return nil
 		})
 
@@ -188,6 +183,22 @@ var serverCmd = &cobra.Command{
 
 		return group.Wait()
 	},
+}
+
+// shutdownServers gracefully terminates the servers one after another, with the timeout applying to all of them combined.
+// The telemetry server should be passed last, so that metrics remain available while the main server is draining.
+func shutdownServers(ctx context.Context, timeout time.Duration, servers ...*http.Server) {
+	// The passed context is already canceled!
+	// But we can create a new context that inherits all the context values with a new timeout.
+	// http.Server.Shutdown doesn't wait for in-flight requests with a canceled context, therefore we have to detach from it.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
+	defer cancel()
+
+	for _, server := range servers {
+		if err := server.Shutdown(ctx); err != nil {
+			slog.Error("failed to gracefully terminate server", slog.String("listen", server.Addr), slog.String("error", err.Error()))
+		}
+	}
 }
 
 func init() {
