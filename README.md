@@ -52,7 +52,7 @@ pre-commit install --install-hooks
 ### Running tests
 
 Unit tests can be executed by running `go test ./...`.
-The integration tests don't run by default, but can be included by running `go test ./... --tags=integration`
+The integration tests don't run by default, but can be included by running `go test ./... --tags=integration`.
 
 ### docs
 
