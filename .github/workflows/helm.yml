@@ -65,7 +65,7 @@ jobs:
           helm package "$CHART_DIR" --destination "$RUNNER_TEMP"
           helm push "$RUNNER_TEMP/boring-registry-$VERSION.tgz" "oci://ghcr.io/${CHART_REPOSITORY%/*}"
 
-      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
       # Artifact Hub reads the repository metadata of OCI charts from the 'artifacthub.io' tag, see https://artifacthub.io/docs/topics/repositories/helm-charts/#oci-support
       # It runs on every workflow run, because the metadata can change without a new chart version.
