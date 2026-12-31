@@ -653,7 +653,7 @@ github.com/gorilla/mux
 # github.com/hashicorp/go-version v1.9.0
 ## explicit
 github.com/hashicorp/go-version
-# github.com/hashicorp/hcl/v2 v2.25.0
+# github.com/hashicorp/hcl/v2 v2.26.0
 ## explicit; go 1.25.0
 github.com/hashicorp/hcl/v2
 github.com/hashicorp/hcl/v2/ext/customdecode
